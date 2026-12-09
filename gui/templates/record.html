@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}История записи{% endblock %}
+{% block content %}
+
+<p><a href="{{ url_for('table_view', schema=schema, table=table, tab='history') }}">← назад к таблице {{ schema }}.{{ table }}</a></p>
+
+<div class="card">
+  <h2>История одной записи</h2>
+  <p>
+    Таблица: <b>{{ schema }}.{{ table }}</b><br>
+    Ключ:
+    {% for col in info.pk_columns %}
+      <code>{{ col }} = {{ pk[col] }}</code>{% if not loop.last %}, {% endif %}
+    {% endfor %}
+  </p>
+
+  {% if versions %}
+    <p class="muted">Найдено версий: {{ versions|length }}. <code>valid_to = NULL</code> означает текущую версию.</p>
+    <table>
+      <tr>
+        <th>#</th>
+        {% for c in columns %}<th>{{ c.name }}</th>{% endfor %}
+        <th>Статус</th>
+      </tr>
+      {% for row in versions %}
+      <tr class="{% if row['valid_to'] is none %}current-row{% endif %}">
+        <td>{{ loop.index }}</td>
+        {% for c in columns %}
+          <td class="{% if c.name in ('valid_from','valid_to') %}mono{% endif %}">
+            {% if row[c.name] is none %}
+              <span class="null">NULL</span>
+            {% else %}
+              {{ row[c.name]|cell }}
+            {% endif %}
+          </td>
+        {% endfor %}
+        <td>{% if row['valid_to'] is none %}<b>текущая</b>{% else %}архив{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  {% else %}
+    <p class="muted">Версий не найдено.</p>
+  {% endif %}
+</div>
+
+{% endblock %}

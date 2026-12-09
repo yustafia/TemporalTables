@@ -1,0 +1,24 @@
+{% if rows %}
+  <table>
+    <tr>
+      {% for c in columns %}<th>{{ c.name }}</th>{% endfor %}
+      <th></th>
+    </tr>
+    {% for row in rows %}
+      <tr>
+        {% for c in columns %}
+          <td class="{% if c.name in ('valid_from','valid_to') %}mono{% endif %}">
+            {% if row[c.name] is none %}
+              <span class="null">NULL</span>
+            {% else %}
+              {{ row[c.name]|cell }}
+            {% endif %}
+          </td>
+        {% endfor %}
+        <td><a href="{{ record_url(row) }}">история</a></td>
+      </tr>
+    {% endfor %}
+  </table>
+{% else %}
+  <p class="muted">Нет строк.</p>
+{% endif %}

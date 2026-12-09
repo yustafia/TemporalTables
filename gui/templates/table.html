@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}{{ schema }}.{{ table }}{% endblock %}
+{% block content %}
+
+<p><a href="{{ url_for('index') }}">← к списку таблиц</a></p>
+
+<div class="card">
+  <h2>{{ schema }}.{{ table }}</h2>
+  <p class="muted">Первичный ключ: {{ info.pk_columns|join(', ') }}</p>
+
+  <div class="tabs">
+    <a class="tab {% if tab=='current' %}active{% endif %}" href="{{ url_for('table_view', schema=schema, table=table, tab='current') }}">Текущие данные</a>
+    <a class="tab {% if tab=='history' %}active{% endif %}" href="{{ url_for('table_view', schema=schema, table=table, tab='history') }}">Архив</a>
+    <a class="tab {% if tab=='as_of' %}active{% endif %}" href="{{ url_for('table_view', schema=schema, table=table, tab='as_of') }}">На момент времени</a>
+    <a class="tab {% if tab=='between' %}active{% endif %}" href="{{ url_for('table_view', schema=schema, table=table, tab='between') }}">За интервал</a>
+  </div>
+
+  {% if error %}
+    <div class="msg err">{{ error }}</div>
+  {% endif %}
+
+  {# ---- Форма фильтра по PK (для current/history) ---- #}
+  {% if tab in ['current', 'history'] %}
+    <form method="get" class="filters">
+      <input type="hidden" name="tab" value="{{ tab }}">
+      {% for col in pk_cols %}
+        <label>{{ col }}: <input type="text" name="pk_{{ loop.index0 }}" value="{{ pk.get(col,'') }}"></label>
+      {% endfor %}
+      <button class="btn" type="submit">Найти</button>
+      <a class="muted" href="{{ url_for('table_view', schema=schema, table=table, tab=tab) }}">Сбросить</a>
+    </form>
+
+    <p class="muted">Показано: {{ rows|length }} (всего {{ total }}).</p>
+    {% include "_rows_table.html" %}
+
+  {# ---- AS OF ---- #}
+  {% elif tab == 'as_of' %}
+    <p class="muted">Показывает состояние таблицы на указанный момент времени.</p>
+    <form method="get" class="filters">
+      <input type="hidden" name="tab" value="as_of">
+      <label>Момент времени (UTC):
+        <input type="datetime-local" step="1" name="at" value="{{ at or now }}">
+      </label>
+      {% for col in pk_cols %}
+        <label>{{ col }}: <input type="text" name="pk_{{ loop.index0 }}" value="{{ pk.get(col,'') }}" placeholder="(необязательно)"></label>
+      {% endfor %}
+      <button class="btn" type="submit">Показать</button>
+    </form>
+
+    {% if at %}
+      <p class="muted">Результат на момент: <b>{{ at }}</b>. Найдено: {{ total }}.</p>
+      {% include "_rows_table.html" %}
+    {% endif %}
+
+  {# ---- BETWEEN ---- #}
+  {% elif tab == 'between' %}
+    <p class="muted">Показывает версии, которые действовали в указанном интервале.</p>
+    <form method="get" class="filters">
+      <input type="hidden" name="tab" value="between">
+      <label>С:
+        <input type="datetime-local" step="1" name="from" value="{{ dt_from or hour_ago }}">
+      </label>
+      <label>По:
+        <input type="datetime-local" step="1" name="to" value="{{ dt_to or now }}">
+      </label>
+      {% for col in pk_cols %}
+        <label>{{ col }}: <input type="text" name="pk_{{ loop.index0 }}" value="{{ pk.get(col,'') }}" placeholder="(необязательно)"></label>
+      {% endfor %}
+      <button class="btn" type="submit">Показать</button>
+    </form>
+
+    {% if dt_from or dt_to %}
+      <p class="muted">Интервал: <b>{{ dt_from }}</b> — <b>{{ dt_to }}</b>. Найдено: {{ total }}.</p>
+      {% include "_rows_table.html" %}
+    {% endif %}
+  {% endif %}
+</div>
+
+{% endblock %}

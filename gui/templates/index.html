@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Таблицы{% endblock %}
+{% block content %}
+
+<div class="card">
+  <h2>Версионируемые таблицы</h2>
+  {% if versioned %}
+    <table>
+      <tr><th>Схема</th><th>Таблица</th><th>PK</th><th></th></tr>
+      {% for t in versioned %}
+      <tr>
+        <td>{{ t.schema_name }}</td>
+        <td><b>{{ t.table_name }}</b></td>
+        <td>{{ t.pk_columns|join(', ') }}</td>
+        <td><a class="btn" href="{{ url_for('table_view', schema=t.schema_name, table=t.table_name) }}">Открыть</a></td>
+      </tr>
+      {% endfor %}
+    </table>
+  {% else %}
+    <p class="muted">Пока нет версионируемых таблиц.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Доступные таблицы (можно включить версионирование)</h2>
+  {% if available %}
+    <table>
+      <tr><th>Схема</th><th>Таблица</th><th>PK</th><th></th></tr>
+      {% for t in available %}
+      <tr>
+        <td>{{ t.schema_name }}</td>
+        <td>{{ t.table_name }}</td>
+        <td>{{ t.pk_columns|join(', ') if t.pk_columns else 'нет PK' }}</td>
+        <td>
+          {% if t.has_pk %}
+          <form method="post" action="{{ url_for('enable') }}" style="margin:0">
+            <input type="hidden" name="schema" value="{{ t.schema_name }}">
+            <input type="hidden" name="table" value="{{ t.table_name }}">
+            <button class="btn" type="submit" onclick="return confirm('Включить версионирование для {{ t.schema_name }}.{{ t.table_name }}?')">Включить</button>
+          </form>
+          {% else %}
+            <span class="muted">нужен PK</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+  {% else %}
+    <p class="muted">Нет таблиц.</p>
+  {% endif %}
+</div>
+
+{% endblock %}
