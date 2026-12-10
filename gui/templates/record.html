@@ -16,10 +16,35 @@
 
   {% if versions %}
     <p class="muted">Найдено версий: {{ versions|length }}. <code>valid_to = NULL</code> означает текущую версию.</p>
+
+    <h3>Шкала изменений</h3>
+    <div class="timeline-wrap">
+      <div class="timeline">
+        {% for seg in timeline %}
+          <div class="tl-segment {% if seg.current %}current{% endif %}"
+               style="flex-grow: {{ seg.weight }}; background: {{ seg.color }}"
+               title="Версия #{{ seg.index }}: {{ seg.from|dt }} — {{ seg.to|dt if seg.to else 'сейчас' }}">
+            <span class="tl-index">#{{ seg.index }}</span>
+            <span class="tl-date">{{ seg.from.strftime('%d.%m %H:%M') if seg.from else '' }}</span>
+          </div>
+        {% endfor %}
+      </div>
+      <div class="timeline-axis">
+        <span>{{ timeline[0].from|dt }}</span>
+        <span>сейчас</span>
+      </div>
+    </div>
+    <p class="muted">
+      Ширина сегмента пропорциональна времени жизни версии.
+      Зелёный — текущая версия.
+    </p>
+
+    <h3>Версии и изменения</h3>
     <table>
       <tr>
         <th>#</th>
         {% for c in columns %}<th>{{ c.name }}</th>{% endfor %}
+        <th>Что изменилось</th>
         <th>Статус</th>
       </tr>
       {% for row in versions %}
@@ -34,7 +59,32 @@
             {% endif %}
           </td>
         {% endfor %}
-        <td>{% if row['valid_to'] is none %}<b>текущая</b>{% else %}архив{% endif %}</td>
+        <td class="changes">
+          {% set seg = timeline[loop.index0] %}
+          {% if seg.changes %}
+            {% for ch in seg.changes %}
+              <div><code>{{ ch.name }}</code>: <span class="old-value">{{ ch.old|cell }}</span> → <span class="new-value">{{ ch.new|cell }}</span></div>
+            {% endfor %}
+          {% else %}
+            <span class="muted">начальная версия</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if row['valid_to'] is none %}
+            <b>текущая</b>
+          {% else %}
+            <div>архив</div>
+            <form method="post" action="{{ url_for('rollback_action', schema=schema, table=table) }}"
+                  class="inline-form"
+                  onsubmit="return confirm('Откатить строку к версии от {{ row['valid_from']|dt }}? Текущее состояние останется в истории.')">
+              {% for col in info.pk_columns %}
+                <input type="hidden" name="pk_{{ loop.index0 }}" value="{{ pk[col] }}">
+              {% endfor %}
+              <input type="hidden" name="at" value="{{ row['valid_from'].isoformat() }}">
+              <button class="btn" type="submit">Откатить сюда</button>
+            </form>
+          {% endif %}
+        </td>
       </tr>
       {% endfor %}
     </table>

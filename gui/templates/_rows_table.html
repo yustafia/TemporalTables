@@ -2,7 +2,7 @@
   <table>
     <tr>
       {% for c in columns %}<th>{{ c.name }}</th>{% endfor %}
-      <th></th>
+      <th>Действия</th>
     </tr>
     {% for row in rows %}
       <tr>
@@ -15,7 +15,19 @@
             {% endif %}
           </td>
         {% endfor %}
-        <td><a href="{{ record_url(row) }}">история</a></td>
+        <td class="actions">
+          <a class="btn" href="{{ record_url(row) }}">история</a>
+          {% if editable %}
+            <a class="btn" href="{{ edit_url(row) }}">изменить</a>
+            <form method="post" action="{{ delete_url }}" class="inline-form"
+                  onsubmit="return confirm('Удалить строку? Она останется в истории.')">
+              {% for col in pk_cols %}
+                <input type="hidden" name="pk_{{ loop.index0 }}" value="{{ row[col] }}">
+              {% endfor %}
+              <button class="btn danger" type="submit">удалить</button>
+            </form>
+          {% endif %}
+        </td>
       </tr>
     {% endfor %}
   </table>

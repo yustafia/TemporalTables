@@ -249,6 +249,13 @@ BEGIN
         p_schema, v_view_name
     );
 
+    -- По умолчанию функции доступны только владельцу модуля.
+    -- Прикладной роли права выдаются явно (см. README).
+    EXECUTE format('REVOKE ALL ON FUNCTION %I.%I(timestamptz) FROM PUBLIC',
+                   p_schema, v_as_of_name);
+    EXECUTE format('REVOKE ALL ON FUNCTION %I.%I(timestamptz, timestamptz) FROM PUBLIC',
+                   p_schema, v_between_name);
+
     RAISE NOTICE 'Версионирование включено для %.%', p_schema, p_table;
 END;
 $$;
@@ -372,3 +379,9 @@ BEGIN
     END IF;
 END;
 $$;
+
+-- Служебные функции выполняются с правами владельца модуля (SECURITY DEFINER),
+-- поэтому не должны быть доступны прикладным ролям по умолчанию.
+REVOKE ALL ON FUNCTION versioning.versioning_trigger() FROM PUBLIC;
+REVOKE ALL ON FUNCTION versioning.enable_versioning(text, text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION versioning.rollback_to(text, text, jsonb, timestamptz) FROM PUBLIC;

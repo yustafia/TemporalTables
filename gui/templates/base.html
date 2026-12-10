@@ -10,10 +10,26 @@
   <div class="container">
     <header class="top">
       <div>
-        <a class="brand" href="{{ url_for('index') }}">Версионирование данных (PostgreSQL)</a>
-        <div class="sub">учебный проект</div>
+        <a class="brand" href="{{ url_for('index') }}">Версионирование данных</a>
       </div>
-      <div class="sub">БД: {{ config['PGDATABASE'] }} @ {{ config['PGHOST'] }}:{{ config['PGPORT'] }}</div>
+      <div class="top-nav">
+        <form method="get" action="{{ url_for('open_table') }}" class="nav-switch">
+          <label>Таблица:
+            <select name="table" onchange="this.form.submit()">
+              <option value="">— выбрать —</option>
+              {% for t in nav_tables %}
+                <option value="{{ t.schema_name }}.{{ t.table_name }}"
+                  {% if nav_schema == t.schema_name and nav_table == t.table_name %}selected{% endif %}>
+                  {{ t.schema_name }}.{{ t.table_name }}
+                </option>
+              {% endfor %}
+            </select>
+          </label>
+        </form>
+        <a class="btn" href="{{ url_for('tests_page') }}">Тесты</a>
+        <a class="btn" href="{{ url_for('access_page') }}">Роли</a>
+        <div class="sub">БД: {{ config['PGDATABASE'] }} @ {{ config['PGHOST'] }}:{{ config['PGPORT'] }}</div>
+      </div>
     </header>
 
     {% with messages = get_flashed_messages(with_categories=true) %}

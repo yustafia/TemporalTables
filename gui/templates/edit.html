@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Изменение строки {{ schema }}.{{ table }}{% endblock %}
+{% block content %}
+
+<p><a href="{{ url_for('table_view', schema=schema, table=table, tab='current') }}">← назад к таблице {{ schema }}.{{ table }}</a></p>
+
+<div class="card">
+  <h2>Изменение строки</h2>
+  <p>
+    Таблица: <b>{{ schema }}.{{ table }}</b><br>
+    Ключ:
+    {% for col in pk_cols %}
+      <code>{{ col }} = {{ pk[col] }}</code>{% if not loop.last %}, {% endif %}
+    {% endfor %}
+  </p>
+  <p class="muted">
+    После сохранения старая версия автоматически попадёт в историю.
+    Пустое поле означает «оставить как есть».
+  </p>
+
+  <form method="post" action="{{ url_for('row_update', schema=schema, table=table) }}" class="form-grid">
+    {% for col in pk_cols %}
+      <input type="hidden" name="pk_{{ loop.index0 }}" value="{{ pk[col] }}">
+    {% endfor %}
+
+    {% for c in columns %}
+      <label>
+        <span>{{ c.name }} <span class="muted">{{ c.type }}</span></span>
+        <input type="text" name="col_{{ c.name }}"
+               value="{% if row[c.name] is not none %}{{ row[c.name] }}{% endif %}">
+        {% if c.nullable %}
+          <span class="check">
+            <input type="checkbox" name="null_{{ c.name }}"
+                   {% if row[c.name] is none %}checked{% endif %}> NULL
+          </span>
+        {% endif %}
+      </label>
+    {% endfor %}
+
+    <div class="form-actions">
+      <button class="btn" type="submit">Сохранить</button>
+      <a class="btn" href="{{ url_for('table_view', schema=schema, table=table, tab='current') }}">Отмена</a>
+    </div>
+  </form>
+</div>
+
+{% endblock %}
