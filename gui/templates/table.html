@@ -7,12 +7,17 @@
 <div class="card">
   <h2>{{ schema }}.{{ table }}</h2>
   <p class="muted">Первичный ключ: {{ info.pk_columns|join(', ') }}</p>
+  <p>
+    <a class="btn" href="{{ url_for('access_page', schema=schema, table=table) }}">Роли и доступ</a>
+  </p>
 
   <div class="tabs">
     <a class="tab {% if tab=='current' %}active{% endif %}" href="{{ url_for('table_view', schema=schema, table=table, tab='current') }}">Текущие данные</a>
     <a class="tab {% if tab=='history' %}active{% endif %}" href="{{ url_for('table_view', schema=schema, table=table, tab='history') }}">Архив</a>
+    <a class="tab {% if tab=='activity' %}active{% endif %}" href="{{ url_for('table_view', schema=schema, table=table, tab='activity') }}">Лента изменений</a>
     <a class="tab {% if tab=='as_of' %}active{% endif %}" href="{{ url_for('table_view', schema=schema, table=table, tab='as_of') }}">На момент времени</a>
     <a class="tab {% if tab=='between' %}active{% endif %}" href="{{ url_for('table_view', schema=schema, table=table, tab='between') }}">За интервал</a>
+    <a class="tab {% if tab=='retention' %}active{% endif %}" href="{{ url_for('table_view', schema=schema, table=table, tab='retention') }}">Хранение</a>
   </div>
 
   {% if error %}
@@ -30,8 +35,61 @@
       <a class="muted" href="{{ url_for('table_view', schema=schema, table=table, tab=tab) }}">Сбросить</a>
     </form>
 
+    {% if tab == 'current' and insert_columns %}
+      <details class="insert-box">
+        <summary>+ Добавить строку</summary>
+        <form method="post" action="{{ url_for('row_insert', schema=schema, table=table) }}"
+              class="form-grid">
+          {% for c in insert_columns %}
+            <label>
+              <span>{{ c.name }} <span class="muted">{{ c.type }}</span></span>
+              <input type="text" name="col_{{ c.name }}" value=""
+                     {% if not c.nullable and not c.default_value %}placeholder="обязательно"{% endif %}
+                     {% if c.default_value %}placeholder="по умолчанию: {{ c.default_value }}"{% endif %}>
+              {% if c.nullable %}
+                <span class="check"><input type="checkbox" name="null_{{ c.name }}"> NULL</span>
+              {% endif %}
+            </label>
+          {% endfor %}
+          <div class="form-actions">
+            <button class="btn" type="submit">Добавить</button>
+          </div>
+        </form>
+        <p class="muted">
+          Пустое поле при добавлении означает значение по умолчанию.
+          Для явного NULL отметьте галочку.
+        </p>
+      </details>
+    {% endif %}
+
     <p class="muted">Показано: {{ rows|length }} (всего {{ total }}).</p>
     {% include "_rows_table.html" %}
+
+  {# ---- Лента изменений ---- #}
+  {% elif tab == 'activity' %}
+    {% if stats %}
+      <div class="stat-grid">
+        <div class="stat"><div class="stat-value">{{ stats.current_rows }}</div><div class="muted">текущих строк</div></div>
+        <div class="stat"><div class="stat-value">{{ stats.history_rows }}</div><div class="muted">версий в архиве</div></div>
+        <div class="stat"><div class="stat-value">{{ stats.size_bytes|bytesize }}</div><div class="muted">размер архива</div></div>
+        <div class="stat"><div class="stat-value">{{ stats.newest|dt if stats.newest else '—' }}</div><div class="muted">последнее изменение</div></div>
+      </div>
+
+      <h3>Изменения за 30 дней</h3>
+      <p class="muted">Высота столбца — сколько версий попало в архив в этот день.</p>
+      <div class="chart">
+        {% for item in activity %}
+          <div class="chart-col" title="{{ item.day }}: {{ item.count }} изменений">
+            <div class="chart-bar" style="height: {{ (item.count / activity_max * 100)|round(1) }}%"></div>
+            <div class="chart-label">{{ item.day.strftime('%d.%m') }}</div>
+          </div>
+        {% endfor %}
+      </div>
+      <p class="muted">
+        Самая старая версия: {{ stats.oldest|dt if stats.oldest else '—' }}.
+        Наведите курсор на столбец, чтобы увидеть точное число изменений.
+      </p>
+    {% endif %}
 
   {# ---- AS OF ---- #}
   {% elif tab == 'as_of' %}
@@ -72,6 +130,75 @@
     {% if dt_from or dt_to %}
       <p class="muted">Интервал: <b>{{ dt_from }}</b> — <b>{{ dt_to }}</b>. Найдено: {{ total }}.</p>
       {% include "_rows_table.html" %}
+    {% endif %}
+
+  {# ---- Политика хранения ---- #}
+  {% elif tab == 'retention' %}
+    <p class="muted">
+      Устаревшие завершённые версии удаляются, если <code>valid_to</code> раньше
+      текущего момента минус срок хранения. Текущие строки и версии внутри окна
+      хранения не затрагиваются.
+    </p>
+
+    {% if retention_error %}
+      <div class="msg err">{{ retention_error }}</div>
+      <p class="muted">Установка модуля: <code>./scripts/run_sql.sh sql/04_retention.sql</code></p>
+    {% else %}
+
+      {% if retention %}
+        <table>
+          <tr><th>Срок хранения</th><td>{{ retention.retain_interval|interval }}</td></tr>
+          <tr><th>Размер пакета</th><td>{{ retention.batch_size }}</td></tr>
+          <tr>
+            <th>Расписание pg_cron</th>
+            <td>
+              {{ retention.cron_schedule or '—' }}
+              {% if retention.cron_job_id %}<span class="muted">(job {{ retention.cron_job_id }})</span>{% endif %}
+            </td>
+          </tr>
+          <tr><th>Последний запуск</th><td>{{ retention.last_run_at|dt if retention.last_run_at else '—' }}</td></tr>
+          <tr><th>Удалено при последнем запуске</th><td>{{ retention.last_deleted if retention.last_deleted is not none else '—' }}</td></tr>
+          <tr><th>Размер истории</th><td>{{ retention.history_size_bytes|bytesize }}</td></tr>
+          <tr>
+            <th>Самая старая завершённая версия</th>
+            <td>{{ retention.oldest_valid_to|dt if retention.oldest_valid_to else '—' }}</td>
+          </tr>
+        </table>
+      {% else %}
+        <p class="muted">Политика хранения для этой таблицы не задана.</p>
+      {% endif %}
+
+      <form method="post" action="{{ url_for('retention_action', schema=schema, table=table) }}" class="filters">
+        <input type="hidden" name="action" value="save">
+        <label>Срок хранения (дней):
+          <input type="text" name="days" value="{{ retention_days }}" placeholder="90">
+        </label>
+        <label>Размер пакета:
+          <input type="text" name="batch_size" value="{{ retention_batch }}" placeholder="10000">
+        </label>
+        <label>Расписание pg_cron (необязательно):
+          <input type="text" name="cron_schedule" value="{{ retention_cron }}" placeholder="0 3 * * *">
+        </label>
+        <button class="btn" type="submit">Сохранить</button>
+      </form>
+      <p class="muted">
+        Расписание требует установленного pg_cron. Без расписания очистку можно
+        запускать вручную кнопкой ниже.
+      </p>
+
+      {% if retention %}
+        <div class="filters">
+          <form method="post" action="{{ url_for('retention_action', schema=schema, table=table) }}" style="margin:0">
+            <input type="hidden" name="action" value="purge">
+            <button class="btn" type="submit" onclick="return confirm('Удалить версии старше срока хранения?')">Очистить сейчас</button>
+          </form>
+          <form method="post" action="{{ url_for('retention_action', schema=schema, table=table) }}" style="margin:0">
+            <input type="hidden" name="action" value="remove">
+            <button class="btn" type="submit" onclick="return confirm('Удалить политику хранения?')">Удалить политику</button>
+          </form>
+        </div>
+      {% endif %}
+
     {% endif %}
   {% endif %}
 </div>

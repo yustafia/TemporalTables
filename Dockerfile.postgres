@@ -1,0 +1,10 @@
+FROM postgres:18
+
+USER root
+
+# pg_cron ставится из PGDG-репозитория, который уже настроен в официальном образе.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends postgresql-18-cron \
+    && rm -rf /var/lib/apt/lists/*
+
+USER postgres

@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}Роли и доступ{% endblock %}
+{% block content %}
+
+<div class="card">
+  <h2>Роли и доступ</h2>
+  <p class="muted">
+    Проверка прав разных ролей. Демонстрационные роли создаются скриптом
+    <code>sql/07_demo_roles.sql</code> (<code>make roles</code>).
+  </p>
+
+  {% if not versioned %}
+    <p class="muted">Пока нет версионируемых таблиц.</p>
+  {% else %}
+
+    <form method="get" class="filters">
+      <label>Роль:
+        <select name="role" onchange="this.form.submit()">
+          {% for r in roles %}
+            <option value="{{ r.name }}"
+              {% if role == r.name %}selected{% endif %}
+              {% if not r.exists %}disabled{% endif %}>
+              {{ r.title }}{% if r.exists %}{% else %} (нет роли){% endif %}
+            </option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Таблица:
+        <select name="table_pair" onchange="this.form.submit()">
+          {% for t in versioned %}
+            <option value="{{ t.schema_name }}.{{ t.table_name }}"
+              {% if schema == t.schema_name and table == t.table_name %}selected{% endif %}>
+              {{ t.schema_name }}.{{ t.table_name }}
+            </option>
+          {% endfor %}
+        </select>
+      </label>
+      <button class="btn" type="submit">Показать</button>
+    </form>
+
+    <div class="suite-grid">
+      {% for r in roles %}
+        <div class="suite-card">
+          <h3>{{ r.title }}</h3>
+          <p class="muted">{{ r.description }}</p>
+          <span class="badge {{ 'ok' if r.exists else 'err' }}">
+            {{ 'роль есть' if r.exists else 'роли нет' }}
+          </span>
+        </div>
+      {% endfor %}
+    </div>
+
+    {% if matrix_error %}
+      <div class="msg err">{{ matrix_error }}</div>
+    {% endif %}
+
+    {% if selected %}
+      <h3>Права роли <code>{{ role }}</code> на <code>{{ schema }}.{{ table }}</code></h3>
+      <table>
+        <tr><th>Проверка</th><th>Разрешено</th><th></th></tr>
+        {% for check in matrix %}
+          <tr>
+            <td>{{ check.label }}</td>
+            <td>
+              <span class="badge {{ 'ok' if check.allowed else 'err' }}">
+                {{ 'да' if check.allowed else 'нет доступа' }}
+              </span>
+            </td>
+            <td class="muted">{{ check.hint or '' }}</td>
+          </tr>
+        {% endfor %}
+      </table>
+    {% endif %}
+
+    <h3>Проверить действия</h3>
+    <p class="muted">
+      Каждое действие выполняется от имени роли <code>SET LOCAL ROLE</code>
+      внутри отдельной транзакции. Всё, что возможно, выполняется, а затем
+      <code>ROLLBACK</code> отменяет любые изменения. Результат показывает,
+      <b>разрешено</b> ли действие, или PostgreSQL ответил <b>нет доступа</b>.
+    </p>
+
+    {% if results_error %}
+      <div class="msg err">{{ results_error }}</div>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('access_check') }}" class="filters">
+      <input type="hidden" name="role" value="{{ role }}">
+      <input type="hidden" name="schema" value="{{ schema }}">
+      <input type="hidden" name="table" value="{{ table }}">
+      <button class="btn" type="submit">Проверить все действия с ROLLBACK</button>
+    </form>
+
+    {% if results %}
+      <table>
+        <tr><th>Действие</th><th>Результат</th><th>Сообщение PostgreSQL</th></tr>
+        {% for result in results %}
+          <tr>
+            <td>{{ result.label }}</td>
+            <td>
+              {% if result.status == 'allowed' %}
+                <span class="badge ok">разрешено</span>
+              {% elif result.status == 'denied' %}
+                <span class="badge err">нет доступа</span>
+              {% else %}
+                <span class="badge err">ошибка</span>
+              {% endif %}
+            </td>
+            <td class="muted">{{ result.message }}</td>
+          </tr>
+        {% endfor %}
+      </table>
+    {% endif %}
+
+  {% endif %}
+</div>
+
+{% endblock %}

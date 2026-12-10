@@ -111,3 +111,172 @@ code { background: #f2f2f2; padding: 1px 4px; border-radius: 3px; }
 .null { color: #999; font-style: italic; }
 .current-row td { background: #f3fbf4; }
 a { color: #1a3d7c; }
+
+/* Шапка: выбор таблицы и переход к тестам */
+.top-nav { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+.nav-switch label { font-size: 13px; color: #444; display: flex; gap: 6px; align-items: center; }
+.nav-switch select {
+  padding: 5px 7px;
+  border: 1px solid #c7ced8;
+  border-radius: 4px;
+  background: #fff;
+  min-width: 220px;
+}
+
+/* Таблицы действий */
+td.actions { white-space: nowrap; }
+.inline-form { display: inline; margin: 0; }
+.btn.danger { background: #fdeeee; border-color: #d9a3a3; color: #8a1f1f; }
+.btn.danger:hover { background: #f9dddd; }
+
+/* Формы добавления и редактирования */
+.insert-box {
+  margin: 12px 0;
+  padding: 10px;
+  border: 1px dashed #b9c4d4;
+  border-radius: 4px;
+  background: #fbfcfe;
+}
+.insert-box summary { cursor: pointer; color: #1a3d7c; font-weight: bold; }
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+.form-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #333; }
+.form-grid input[type="text"] {
+  padding: 5px 7px;
+  border: 1px solid #c7ced8;
+  border-radius: 4px;
+  font-size: 13px;
+}
+.form-grid .check { flex-direction: row; align-items: center; display: inline-flex; gap: 5px; }
+.form-actions { display: flex; gap: 8px; align-items: end; }
+
+/* Карточки-статистика */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+.stat {
+  background: #f7f8fa;
+  border: 1px solid #e2e5ea;
+  border-radius: 4px;
+  padding: 10px;
+}
+.stat-value { font-size: 18px; font-weight: bold; color: #1a3d7c; }
+
+/* Столбчатая диаграмма активности */
+.chart {
+  display: flex;
+  align-items: stretch;
+  gap: 3px;
+  height: 150px;
+  padding: 8px;
+  background: #f7f8fa;
+  border: 1px solid #e2e5ea;
+  border-radius: 4px;
+}
+.chart-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  min-width: 12px;
+}
+.chart-bar {
+  width: 100%;
+  max-width: 26px;
+  min-height: 2px;
+  background: linear-gradient(#4e79a7, #76b7b2);
+  border-radius: 2px 2px 0 0;
+}
+.chart-label {
+  font-size: 9px;
+  color: #777;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  margin-top: 4px;
+  height: 34px;
+}
+
+/* Визуальная шкала версий записи */
+.timeline-wrap { margin: 8px 0 16px; }
+.timeline {
+  display: flex;
+  gap: 2px;
+  min-height: 44px;
+  overflow-x: auto;
+  padding: 2px;
+  background: #f7f8fa;
+  border: 1px solid #e2e5ea;
+  border-radius: 4px;
+}
+.tl-segment {
+  min-width: 46px;
+  border-radius: 3px;
+  color: #fff;
+  padding: 5px 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+  cursor: default;
+  opacity: 0.92;
+}
+.tl-segment.current { box-shadow: inset 0 0 0 2px #1d5c37; opacity: 1; }
+.tl-index { font-weight: bold; font-size: 12px; }
+.tl-date { font-size: 10px; white-space: nowrap; opacity: 0.9; }
+.timeline-axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #777;
+  margin-top: 4px;
+}
+.changes { font-size: 12px; min-width: 160px; }
+.old-value { color: #8a1f1f; text-decoration: line-through; }
+.new-value { color: #1f5f2a; font-weight: bold; }
+
+/* Страница тестов */
+.suite-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+.suite-card {
+  border: 1px solid #e2e5ea;
+  border-radius: 4px;
+  padding: 12px;
+  background: #fbfcfe;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.suite-card h3 { margin: 0; font-size: 16px; }
+.suite-card form { margin-top: auto; }
+.badge {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: bold;
+}
+.badge.ok { background: #edf8ee; color: #1f5f2a; border: 1px solid #b7d8bb; }
+.badge.err { background: #fdeeee; color: #8a1f1f; border: 1px solid #e4bcbc; }
+.test-step { margin: 10px 0; border: 1px solid #e2e5ea; border-radius: 4px; padding: 8px; }
+.test-step summary { cursor: pointer; display: flex; gap: 8px; align-items: center; }
+pre.log {
+  background: #1e1e1e;
+  color: #e6e6e6;
+  padding: 10px;
+  border-radius: 4px;
+  overflow-x: auto;
+  max-height: 420px;
+  font-size: 12px;
+  line-height: 1.35;
+}

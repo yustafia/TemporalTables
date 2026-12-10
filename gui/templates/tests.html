@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Тесты{% endblock %}
+{% block content %}
+
+<div class="card">
+  <h2>Запуск тестов</h2>
+  <p class="muted">
+    Тесты выполняются в отдельной базе <code>{{ test_database }}</code>,
+    поэтому демонстрационные данные не затрагиваются.
+  </p>
+
+  <div class="suite-grid">
+    {% for suite in suites %}
+      <div class="suite-card">
+        <h3>{{ suite.title }}</h3>
+        <p class="muted">{{ suite.description }}</p>
+        <p class="muted mono">{{ suite.files|join(' → ') }}</p>
+        <form method="post" action="{{ url_for('tests_run', suite=suite.name) }}">
+          <button class="btn" type="submit">Запустить</button>
+        </form>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+
+{% if result %}
+  <div class="card">
+    <h2>{{ result.title }}</h2>
+    <div class="msg {{ 'ok' if result.ok else 'err' }}">
+      {% if result.ok %}
+        Все проверки пройдены.
+      {% else %}
+        Есть ошибка. Смотрите вывод ниже.
+      {% endif %}
+    </div>
+
+    {% if result.error %}
+      <div class="msg err">{{ result.error }}</div>
+    {% endif %}
+
+    <div class="stat-grid">
+      <div class="stat"><div class="stat-value">{{ 'OK' if result.ok else 'FAIL' }}</div><div class="muted">результат</div></div>
+      <div class="stat"><div class="stat-value">{{ result.duration }} с</div><div class="muted">время</div></div>
+      <div class="stat"><div class="stat-value">{{ result.ok_count }}</div><div class="muted">проверок OK</div></div>
+      <div class="stat"><div class="stat-value">{{ result.fail_count }}</div><div class="muted">FAIL</div></div>
+      <div class="stat"><div class="stat-value">{{ result.database }}</div><div class="muted">база</div></div>
+    </div>
+
+    {% for step in result.steps %}
+      <details class="test-step" {% if not step.ok %}open{% endif %}>
+        <summary>
+          <span class="badge {{ 'ok' if step.ok else 'err' }}">{{ 'OK' if step.ok else 'FAIL' }}</span>
+          <code>{{ step.file }}</code>
+          <span class="muted">{{ step.duration }} с</span>
+        </summary>
+        {% if step.error %}<div class="msg err">{{ step.error }}</div>{% endif %}
+        <pre class="log">{{ step.output or 'нет вывода' }}</pre>
+      </details>
+    {% endfor %}
+  </div>
+{% endif %}
+
+{% endblock %}

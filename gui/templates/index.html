@@ -12,7 +12,11 @@
         <td>{{ t.schema_name }}</td>
         <td><b>{{ t.table_name }}</b></td>
         <td>{{ t.pk_columns|join(', ') }}</td>
-        <td><a class="btn" href="{{ url_for('table_view', schema=t.schema_name, table=t.table_name) }}">Открыть</a></td>
+        <td>
+          <a class="btn" href="{{ url_for('table_view', schema=t.schema_name, table=t.table_name) }}">Открыть</a>
+          <a class="btn" href="{{ url_for('table_view', schema=t.schema_name, table=t.table_name, tab='activity') }}">Лента</a>
+          <a class="btn" href="{{ url_for('table_view', schema=t.schema_name, table=t.table_name, tab='retention') }}">Хранение</a>
+        </td>
       </tr>
       {% endfor %}
     </table>

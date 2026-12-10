@@ -266,6 +266,43 @@ BEGIN
 END;
 $$;
 
+-- Служебные функции SECURITY DEFINER закрыты от прикладной роли.
+DO $$
+BEGIN
+    BEGIN
+        SET LOCAL ROLE app_reader;
+        PERFORM versioning.enable_versioning('testv', 'products');
+        RESET ROLE;
+        RAISE EXCEPTION 'должна быть ошибка';
+    EXCEPTION WHEN insufficient_privilege THEN
+        RESET ROLE;
+        PERFORM testv.ok('защита: enable_versioning запрещён прикладной роли', true);
+    WHEN OTHERS THEN
+        RESET ROLE;
+        PERFORM testv.ok('защита: enable_versioning запрещён прикладной роли',
+                         SQLSTATE = '42501');
+    END;
+END;
+$$;
+
+DO $$
+BEGIN
+    BEGIN
+        SET LOCAL ROLE app_reader;
+        PERFORM versioning.rollback_to('testv', 'products', '{"id": 1}', clock_timestamp());
+        RESET ROLE;
+        RAISE EXCEPTION 'должна быть ошибка';
+    EXCEPTION WHEN insufficient_privilege THEN
+        RESET ROLE;
+        PERFORM testv.ok('защита: rollback_to запрещён прикладной роли', true);
+    WHEN OTHERS THEN
+        RESET ROLE;
+        PERFORM testv.ok('защита: rollback_to запрещён прикладной роли',
+                         SQLSTATE = '42501');
+    END;
+END;
+$$;
+
 -- 11. Составной PK
 CREATE TABLE testv.order_items (
     order_id int NOT NULL,
